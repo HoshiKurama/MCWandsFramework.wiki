@@ -2,7 +2,7 @@ NOTE: Before beginning this section, be sure you have already looked at the READ
 
 Kotlin users have first-class support with MCWandsFramework! Furthermore, by using Kotlin you also gain access to extra framework features only supported with Kotlin! However, Kotlin users also have extra work to do before they can begin coding new wands.
 
-# Gradle:
+# Gradle
 Kotlin users will need to do a bit more work to set up their project.
 
 To get the API ready for use:
