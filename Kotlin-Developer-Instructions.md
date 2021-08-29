@@ -49,141 +49,55 @@ tasks {
 ```
 You're now ready to create custom wands!
 
-# Registration
-Service is provided via the ServicesManager API. Wand registration should only occur during or after #onEnable() is called and inside the main thread.
+# Service and Registration
+Service is provided via the ServicesManager API.
 ```kotlin
 val wandsService: MCWandsService? = Bukkit.getServicesManager().getRegistration(MCWandsService::class.java)?.provider 
 ```
 
-
-
-
-
-
-
-
-## Registration
-MCWandsFramework provides service through the ServicesManager API. Wand registration should only occur during or after onEnable is called. All registration must be performed on the main thread. Depending on the language used, registration can occur in the following ways:
-
-Kotlin
+Wand behaviour is defined with **KotlinWandFunction**, a SAM interface. The function takes two parameters: a WandData type and a ContextContainer type.
+* **WandData** - Contains the following properties:
+  * player - Player using cooldown
+  * cooldown - Specialty cooldown in seconds
+  * intensity - Multi-purpose value representing the strength of the specialty action
+  * range - Multi-purpose value representing the range of the specialty action
+* **ContextContainer** - Holds CoroutineContext objects. This can be ignored unless you need it. Contains the following properties:
+  * main - context to run on the main thread
+  * async - context for any off-thread in the Bukkit thread-pool
 ```kotlin
-// Nullable MCWands service acquired
-val mcWandsService: MCWandsService? = Bukkit.getServicesManager().getRegistration(MCWandsService::class.java)?.provider  
- 
-// Wand code may be defined at registration...
-mcWandsService?.registerWandKotlin("WandName") { params, contexts ->  
-    /* Your code here! */
+// Example action that tells player hello
+val helloKnownPlayer = KotlinWandFunction { params, _ ->
+    val player = params.player
+    player.sendMessage("Hello, ${player.name}!")
+}
+```
+
+Wands are registered using the _#registerWandKotlin()_ member function, which takes a wand name and a KotlinWandFunction lambda. The function returns a boolean describing if registration was successful or not (when attempted). You cannot register a wand with a name that has already been registered.
+```kotlin
+// You can define the behaviour at registration...
+wandsService?.registerWandKotlin("HelloUnknownPlayer") { params, _ ->
+    params.player.sendMessage("Hello, random player!")
 }
 
-// ...or it may be first assigned to a variable!
-val wandCode = KotlinWandFunction { params, contexts ->    
-    /* You code here */  
-}  
-mcWandsService?.registerWandKotlin("WandNameHere", wandCode)
-```
-Java
-```java
-// Wands can be registered the classic way:  
-RegisteredServiceProvider<MCWandsService> rsp = Bukkit.getServicesManager().getRegistration(MCWandsService.class);  
-  
-if (rsp != null) {  
-    MCWandsService mcWandsService = rsp.getProvider();  
-    // Wand code may be defined at registration...  
-    mcWandsService.registerWandJava("WandNameHere", params -> {
-        /* Your code here */
-    });  
-
-    // ...or it may be first assigned to a variable!  
-    Consumer<WandData> wandCode = params -> {
-        /* Your code here */
-    };  
-    mcWandsService.registerWandJava("WandNameHere", wandCode);  
-}  
-
-
-// Java optionals can be used instead to replace all above:  
-Optional.ofNullable(Bukkit.getServicesManager().getRegistration(MCWandsService.class))
-        .map(RegisteredServiceProvider::getProvider)  
-        .ifPresent( service -> {  
-            service.registerWandJava("WandNameHere", params -> {  
-                /* Your code here */ 
-            });  
-        });
+// ... or you may use other KotlinWandFunction implementations!
+wandsService?.registerWandKotlin("HelloKnownPlayer", helloKnownPlayer)
 ```
 NOTE: Please make sure to list MCWandsFramework as a dependency in your plugin.yml!
-### Example Code:
-Kotlin
+
+# Coroutines
+A Kotlin-exclusive feature with the framework is native coroutine support. MCWandsFramework utilizes the MCCoroutines library. Users wanting to take advantage of this feature don't have to change much at all!
+
+Users will register their wands the same way as in the previous section and build behaviour with the same KotlinWandFunction SAM interface. This interfaces function is actually of type `suspend (WandData, ContextContainer) -> Unit`, so it is ready to use coroutines with! The function is first called with a context restricted to the main-thread.
 ```kotlin
-import com.hoshikurama.github.mcwandsframework.MCWandsService  
-import org.bukkit.Bukkit  
-import org.bukkit.plugin.java.JavaPlugin  
-  
-class TestWand : JavaPlugin() {  
-  
-    override fun onEnable() {  
-        Bukkit.getServicesManager().getRegistration(MCWandsService::class.java)  
-            ?.provider  
-            ?.run {
-                registerWandKotlin("Fire", FireWand)
-                registerWandKotlin("Name") { params,_ -> 
-                    params.player.sendMessage("Your name is: ${params.player.name}!") 
-                }
-            }
-    }  
+val delayedHello = KotlinWandFunction { params, contexts -> 
+    coroutineScope {
+        params.player.sendMessage("Hello from the main-thread!")
+        delay(3000)
+        withContext(contexts.async) {
+            params.player.sendMessage("And hello from an off-thread!")
+        }
+    }
 }
+
+wandsService?.registerWandKotlin("DelayedHello", delayedHello)
 ```
-Java
-```java
-import com.hoshikurama.github.mcwandsframework.MCWandsService;  
-import org.bukkit.Bukkit;  
-import org.bukkit.plugin.RegisteredServiceProvider;  
-import org.bukkit.plugin.java.JavaPlugin;  
-  
-import java.util.Optional;  
-  
-public class TestWand extends JavaPlugin {
-
-    @Override  
-    public void onEnable() {
-    
-        Optional.ofNullable(Bukkit.getServicesManager().getRegistration(MCWandsService.class))
-                .map(RegisteredServiceProvider::getProvider)  
-                .ifPresent( service -> {  
-                    service.registerWandJava("Fire", fireWand);
-                    service.registerWandJava("Name", params -> {
-                        Player player = params.getPlayer();
-                        player.sendMessage("Your name is: " + player.getName() + "!");
-                    });
-                });
-    
-    }  
-}
-```
-# Function Parameter Information
-Java users and Kotlin users alike have access to a wand parameter object when defining the wand behaviour function. This object contains the following properties:
-
-| Property | Description |
-| --- | --- |
-| player | Player using wand |
-| cooldown | Specialty cooldown value on wand |
-| intensity | Multi-purpose value representing the strength of the specialty action |
-| range | Multi-purpose value representing the range of the specialty action |
-# Kotlin
-MCwandsFramework was written in Kotlin. Kotlin users will have a more seamless experience when developing extra wands. However, Kotlin users also have access to coroutines. MCWandsFramework utilizes the MCCoroutines library.  
-
-If you're unaware of what coroutines are or don't want to use them, don't worry! They're not required to use, so feel free to write your code as usual. For those who do desire to use coroutines, the SAM interface, KotlinWandFunction, 
-
-
-If you're unaware of what coroutines are or don't want to use them, don't worry! They're not required to use, so feel free to write your code as usual. For those who do desire to use coroutines, the SAM (functional) interface KotlinWandFunction used to register Kotlin wands has a parameter for the wand data and a parameter for the . This interface is furthermore a suspend function. All wands begin execution on a coroutine working in the main thread.
-
-
-```kotlin
-
-```
-
-**IMPORTANT INFORMATION:** Kotlin users, please do **NOT** shade the following dependencies into your custom wand Jar:
-* MCCoroutines
-* Kotlin coroutine library
-* Kotlin standard library
-
-These are provided during runtime by the framework. Shading any of these dependencies in or allowing Spigot/Paper to download these libraries for your custom wands will cause a ClassLoader exception. Any dependencies aside from these are okay to shade into your Jar.
