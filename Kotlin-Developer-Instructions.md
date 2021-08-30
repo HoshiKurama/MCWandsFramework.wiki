@@ -1,25 +1,25 @@
 NOTE: Before beginning this section, be sure you have already looked at the README.md!
 
-Kotlin users have first-class support with MCWandsFramework! Furthermore, by using Kotlin you also gain access to extra framework features only supported with Kotlin! However, Kotlin users also have extra work to do before they can begin coding new wands.
+Kotlin users have first-class support with MCWandsFramework! Furthermore, you gain access to extra framework features only supported with Kotlin.
 
 # Gradle
 Kotlin users will need to do a bit more work to set up their project.
 
 To get the API ready for use:
-1. Download the API jar file. This can be found in the releases section with every x.0.0 release. The release title will also mention the API.
+1. Download the API jar file. This can be found in the releases section with every X.0.0 release. The release title will also mention the API.
 2. Drag the API jar into the root project.
 
 build.gradle.kts:  
 ```kotlin
 // NOTE: This file does not include code already expected to be here
 plugins {
-    id("com.github.johnrengelman.shadow") version "7.0.0"  // ShadowJar for relocating package names and references
-    application                                            // Required for ShadowJar
+    id("com.github.johnrengelman.shadow") version "7.0.0"  // Shadow Jar for relocating package names and references
+    application                                            // Required for Shadow Jar
     java
 }
 
 application {
-    mainClass.set("same_as_plugin.yml")        // CHANGE THIS
+    mainClass.set("path_from_package_to_main_class")        // CHANGE THIS
 }
 
 repositories {
@@ -40,10 +40,9 @@ tasks {
         }
 
         /* These rename all matching qualifiers on the left to the qualifier on the right. This is very important so your custom wands use the classes 
-           and libraries shaded into the framework. */
+           and libraries shaded into the framework plugin. */
         relocate("kotlin", "com.github.hoshikurama.mcwandsframework.shaded.kotlin")
         relocate("kotlinx.coroutines", "com.github.hoshikurama.mcwandsframework.shaded.kotlinx.coroutines")
-        relocate("com.github.shynixn.mccoroutine", "com.github.hoshikurama.mcwandsframework.shaded.com.github.shynixn.mccoroutine")
     }
 }
 ```
@@ -55,9 +54,9 @@ Service is provided via the ServicesManager API.
 val wandsService: MCWandsService? = Bukkit.getServicesManager().getRegistration(MCWandsService::class.java)?.provider 
 ```
 
-Wand behaviour is defined with `KotlinWandFunction`, a SAM interface. The function takes two parameters: a `WandData` type and a `ContextContainer` type.
+Wand behaviour is defined with `KotlinWandFunction`, a SAM interface. The contained function takes two parameters: a `WandData` type and a `ContextContainer` type.
 * **WandData** - Contains the following properties:
-  * player - Player using cooldown
+  * player - Player using wand
   * cooldown - Specialty cooldown in seconds
   * intensity - Multi-purpose value representing the strength of the specialty action
   * range - Multi-purpose value representing the range of the specialty action
@@ -87,7 +86,7 @@ NOTE: Please make sure to list MCWandsFramework as a dependency in your plugin.y
 # Coroutines
 A Kotlin-exclusive feature with the framework is native coroutine support. MCWandsFramework utilizes the MCCoroutines library. Users wanting to take advantage of this feature don't have to change much at all!
 
-Users will register their wands the same way as in the previous section and build behaviour with the same KotlinWandFunction SAM interface. This interfaces function is actually of type `suspend (WandData, ContextContainer) -> Unit`, so it is ready to use coroutines with! The function is first called with a context restricted to the main-thread.
+Users will register their wands the same way as in the previous section and build behaviour with the same KotlinWandFunction SAM interface. This interface's function is actually of type `suspend (WandData, ContextContainer) -> Unit`, so it's ready for coroutine usage! The function is first called with a context restricted to the main-thread, the same context contained by `ContextContainer#main`.
 ```kotlin
 val delayedHello = KotlinWandFunction { params, contexts -> 
     coroutineScope {
