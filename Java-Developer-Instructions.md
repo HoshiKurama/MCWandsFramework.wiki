@@ -13,37 +13,11 @@ build.gradle
 ```groovy
 // NOTE: This file does not include code already expected to be here
 plugins {
-    id 'com.github.johnrengelman.shadow' version '7.0.0'     // ShadowJar for relocating package names and references
-    id 'application'                                         // Required for ShadowJar
     id 'java'
 }
 
-application {
-    mainClass = 'same_as_in_plugin.yml'        // CHANGE THIS
-}
-
-repositories {
-    mavenCentral()       // Maven Central is the only required repository (excluding paper/spigot/etc API)
-}
-
 dependencies {
-    compileOnly files('Name_Of_API_JAR.jar')                                    // Dependency for API jar placed in the root project
-    compileOnly 'org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.5.0'       // Dependency for coroutines (OPTIONAL)
-}
-
-
-shadowJar {
-    dependencies {
-        /* If you are using any other include statements, this line is not necessary. It is ONLY necessary if you lack any other include statements.
-               This prevents ShadowJar from shading in all dependencies, which would result in a linkage violation. */
-        include(dependency('Placeholder::'))
-    }
-
-    /* These rename all matching qualifiers on the left to the qualifier on the right. This is very important so your custom wands use the classes 
-           and libraries shaded into the framework. */
-    relocate 'kotlin', 'com.github.hoshikurama.mcwandsframework.shaded.kotlin'
-    relocate 'kotlinx.coroutines', 'com.github.hoshikurama.mcwandsframework.shaded.kotlinx.coroutines'
-    relocate 'com.github.shynixn.mccoroutine', 'com.github.hoshikurama.mcwandsframework.shaded.com.github.shynixn.mccoroutine'
+    compileOnly files('Name_Of_API_JAR.jar')    // Dependency for API jar placed in the root project
 }
 ```
 You're now ready to create custom wands!
