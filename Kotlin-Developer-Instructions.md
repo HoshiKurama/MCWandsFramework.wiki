@@ -55,13 +55,13 @@ Service is provided via the ServicesManager API.
 val wandsService: MCWandsService? = Bukkit.getServicesManager().getRegistration(MCWandsService::class.java)?.provider 
 ```
 
-Wand behaviour is defined with **KotlinWandFunction**, a SAM interface. The function takes two parameters: a WandData type and a ContextContainer type.
+Wand behaviour is defined with `KotlinWandFunction`, a SAM interface. The function takes two parameters: a `WandData` type and a `ContextContainer` type.
 * **WandData** - Contains the following properties:
   * player - Player using cooldown
   * cooldown - Specialty cooldown in seconds
   * intensity - Multi-purpose value representing the strength of the specialty action
   * range - Multi-purpose value representing the range of the specialty action
-* **ContextContainer** - Holds CoroutineContext objects. This can be ignored unless you need it. Contains the following properties:
+* **ContextContainer** - Holds `CoroutineContext` objects. This can be ignored unless you need it. Contains the following properties:
   * main - context to run on the main thread
   * async - context for any off-thread in the Bukkit thread-pool
 ```kotlin
@@ -72,7 +72,7 @@ val helloKnownPlayer = KotlinWandFunction { params, _ ->
 }
 ```
 
-Wands are registered using the _#registerWandKotlin()_ member function, which takes a wand name and a KotlinWandFunction lambda. The function returns a boolean describing if registration was successful or not (when attempted). You cannot register a wand with a name that has already been registered.
+Wands are registered using the `MCWandsService#registerWandKotlin()` member function, which takes a wand name and a `KotlinWandFunction` object. The function returns a boolean describing if registration was successful or not (when attempted). You cannot register a wand with a name that has already been registered.
 ```kotlin
 // You can define the behaviour at registration...
 wandsService?.registerWandKotlin("HelloUnknownPlayer") { params, _ ->
